@@ -10,6 +10,8 @@ public class ParkingDbContext(DbContextOptions<ParkingDbContext> options) : DbCo
     {
         var session = modelBuilder.Entity<ParkingSession>();
 
+        // 20 fits the longest normalized plate: 10 letters/digits (LicensePlate.MaxCharacters)
+        // plus up to 9 spaces between groups. Raising that limit needs a larger column.
         session.Property(s => s.Plate).IsRequired().HasMaxLength(20);
         session.Property(s => s.Fee).HasPrecision(10, 2);
 

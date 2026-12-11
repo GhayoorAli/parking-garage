@@ -266,16 +266,21 @@ Other frontend commands, run in `web/`:
 
 ## Configuration
 
-Settings can be given as environment variables (as `docker-compose.yml`
-does) or in `appsettings.json`.
+| Setting                     | Where it is set                              | Value |
+|-----------------------------|----------------------------------------------|-------|
+| `Garage:Capacity`           | `src/ParkingGarage.Api/appsettings.json`     | Number of parking spaces, `50`. Must be at least 1, otherwise the app does not start. |
+| `ConnectionStrings:Default` | `docker-compose.yml` for Docker, `appsettings.Development.json` for local development | PostgreSQL connection string. |
 
-| Environment variable         | Setting                     | Value                                                                 |
-|------------------------------|-----------------------------|-----------------------------------------------------------------------|
-| `Garage__Capacity`           | `Garage:Capacity`           | Number of parking spaces. Default `50`. Must be at least 1, otherwise the app does not start. |
-| `ConnectionStrings__Default` | `ConnectionStrings:Default` | PostgreSQL connection string. Set in `docker-compose.yml` for Docker and in `appsettings.Development.json` for local development. |
+The capacity is set in one place only. To change it, edit `Garage:Capacity`
+in `appsettings.json`; it then applies to `dotnet run` and to Docker alike.
+For Docker, rebuild the image so it picks up the file:
 
-Example: to run with 100 spaces, change `Garage__Capacity: 50` to `100` in
-`docker-compose.yml` and run `docker compose up` again.
+```bash
+docker compose up --build
+```
+
+Any setting can still be overridden without editing files by an environment
+variable, for example `Garage__Capacity=100`.
 
 ## Project structure
 
