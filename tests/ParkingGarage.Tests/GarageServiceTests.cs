@@ -197,7 +197,7 @@ public class GarageServiceTests : IDisposable
         Assert.Equal(0, status.FreeSpaces);
     }
 
-        // Concurrency
+    // Concurrency
 
     [Fact]
     public async Task Concurrent_entries_cannot_overfill_the_garage()

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { enterCar, exitCar, getStatus, type GarageStatus } from './api.ts'
+import { ApiError, enterCar, exitCar, getStatus, type GarageStatus } from './api.ts'
 import { ActionCard } from './components/ActionCard.tsx'
 import { CarsInside } from './components/CarsInside.tsx'
 import { Occupancy } from './components/Occupancy.tsx'
@@ -41,7 +41,7 @@ function App() {
       setResult({ kind: 'entered', entry: await enterCar(plate) })
       return true
     } catch (error) {
-      setResult({ kind: 'error', message: messageOf(error) })
+      setResult({ kind: 'error', title: errorTitle(error), message: messageOf(error) })
       return false
     } finally {
       setEntering(false)
@@ -56,7 +56,7 @@ function App() {
     try {
       setResult({ kind: 'exited', exit: await exitCar(plate) })
     } catch (error) {
-      setResult({ kind: 'error', message: messageOf(error) })
+      setResult({ kind: 'error', title: errorTitle(error), message: messageOf(error) })
     } finally {
       setExitingPlate(null)
       void refreshStatus()
@@ -89,6 +89,11 @@ function App() {
       </main>
     </div>
   )
+}
+
+/** The heading of the error box: the API's title for the failed rule. */
+function errorTitle(error: unknown): string {
+  return error instanceof ApiError ? error.title : 'Something went wrong'
 }
 
 function messageOf(error: unknown): string {

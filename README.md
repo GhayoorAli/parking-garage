@@ -142,8 +142,9 @@ The reasoning behind these rules and the other design decisions is in
 | `GET /status`   | Capacity, free spaces and the cars inside. | `200`                                                                         |
 
 Both `POST` endpoints take the same body: `{ "licensePlate": "M-AB 123" }`.
-Errors are returned as ProblemDetails (`application/problem+json`) with the
-reason in `detail`.
+Errors are returned as ProblemDetails (`application/problem+json`): `title`
+names the rule that failed (`Invalid license plate`, `Garage full`,
+`Already inside`, `Car not found`) and `detail` is the full sentence.
 
 **Enter a car**
 
@@ -195,7 +196,7 @@ curl http://localhost:8080/status
 ```json
 {
   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
-  "title": "Not Found",
+  "title": "Car not found",
   "status": 404,
   "detail": "The car with plate 'M AB 123' is not inside.",
   "traceId": "00-..."
@@ -218,7 +219,6 @@ started automatically by Testcontainers. Nothing has to be set up by hand.
 |--------------------------|-------------------------------------------------------|
 | `FeeCalculatorTests.cs`  | The fee for every row of the fee examples             |
 | `LicensePlateTests.cs`   | Which plates are valid and how they are normalized    |
-| `CountryCodeTests.cs`    | Country code validation                               |
 | `GarageServiceTests.cs`  | Entry, exit and status rules against PostgreSQL       |
 
 ## Local development
@@ -281,7 +281,7 @@ Example: to run with 100 spaces, change `Garage__Capacity: 50` to `100` in
 
 ```
 src/ParkingGarage.Api/       The API
-  Domain/                    Pure logic: fee calculation, plate and country code rules
+  Domain/                    Pure logic: fee calculation and license plate rules
   Data/                      EF Core entity, DbContext and migrations
   Services/                  GarageService: entry, exit and status rules
   Endpoints/                 HTTP endpoints, request and response records

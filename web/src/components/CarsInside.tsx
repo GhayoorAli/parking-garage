@@ -33,10 +33,7 @@ export function CarsInside({ cars, exitingPlate, disabled, onExit }: Props) {
   const shown = key ? cars.filter((car) => searchKey(car.licensePlate).includes(key)) : cars
 
   return (
-    <section
-      aria-labelledby="cars-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900"
-    >
+    <section aria-labelledby="cars-heading" className="card">
       <div className="flex items-center justify-between gap-3">
         <h2 id="cars-heading" className="text-lg font-semibold">
           Cars inside
@@ -64,7 +61,7 @@ export function CarsInside({ cars, exitingPlate, disabled, onExit }: Props) {
             placeholder="Search by license plate"
             autoComplete="off"
             spellCheck={false}
-            className="mt-4 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base placeholder:text-slate-400 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:placeholder:text-slate-500 dark:focus-visible:outline-blue-400"
+            className="mt-4 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base placeholder:text-slate-400 focus-ring dark:border-slate-600 dark:bg-slate-800 dark:placeholder:text-slate-500"
           />
 
           {/* Tells screen readers how many cars match while typing. */}
@@ -78,7 +75,7 @@ export function CarsInside({ cars, exitingPlate, disabled, onExit }: Props) {
             </p>
           ) : (
             // The list scrolls inside the card, so a full garage doesn't make the page endless.
-            <ul className="relative mt-1 max-h-[32rem] divide-y divide-slate-200 overflow-y-auto pr-1 dark:divide-slate-800">
+            <ul className="mt-1 max-h-[32rem] divide-y divide-slate-200 overflow-y-auto pr-1 dark:divide-slate-800">
               {shown.map((car) => (
                 <li key={car.licensePlate} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
@@ -98,7 +95,7 @@ export function CarsInside({ cars, exitingPlate, disabled, onExit }: Props) {
                     disabled={disabled}
                     onClick={() => onExit(car.licensePlate)}
                     aria-label={`Exit ${car.licensePlate}`}
-                    className="h-10 shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus-visible:outline-blue-400"
+                    className="h-10 shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-ring disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     {exitingPlate === car.licensePlate ? 'Exiting…' : 'Exit'}
                   </button>

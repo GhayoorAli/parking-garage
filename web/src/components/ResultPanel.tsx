@@ -5,7 +5,7 @@ import { Plate } from './Plate.tsx'
 export type ActionResult =
   | { kind: 'entered'; entry: EntryResponse }
   | { kind: 'exited'; exit: ExitResponse }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; title: string; message: string }
 
 /** The outcome of the last action: success message, receipt, or error. */
 export function ResultPanel({ result }: { result: ActionResult }) {
@@ -14,7 +14,7 @@ export function ResultPanel({ result }: { result: ActionResult }) {
       <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
         <Icon path="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
         <div>
-          <p className="font-semibold">That didn’t work</p>
+          <p className="font-semibold">{result.title}</p>
           <p className="text-sm">{result.message}</p>
         </div>
       </div>

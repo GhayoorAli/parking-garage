@@ -33,10 +33,7 @@ export function ActionCard({ entering, disabled, result, onEnter }: Props) {
   }
 
   return (
-    <section
-      aria-labelledby="action-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900"
-    >
+    <section aria-labelledby="action-heading" className="card">
       <h2 id="action-heading" className="text-lg font-semibold">
         Check a car in
       </h2>
@@ -59,7 +56,7 @@ export function ActionCard({ entering, disabled, result, onEnter }: Props) {
         <button
           type="submit"
           disabled={disabled}
-          className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-base font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400"
+          className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-base font-semibold text-white transition-colors hover:bg-blue-700 focus-ring disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400"
         >
           {entering ? <Working label="Entering…" /> : 'Enter'}
         </button>

@@ -11,16 +11,15 @@ and runs the tests on every push.
 - Capacity comes from configuration (Garage:Capacity, default 50).
 
 ## API
-- POST /entries   body: { "licensePlate": "AB-123", "country": "D" }
-                  → 201 with licensePlate, country, enteredAt
-- POST /exits     body: { "licensePlate": "AB-123", "country": "D" }
-                  → 200 with licensePlate, country, enteredAt, exitedAt,
+- POST /entries   body: { "licensePlate": "AB-123" }
+                  → 201 with licensePlate, enteredAt
+- POST /exits     body: { "licensePlate": "AB-123" }
+                  → 200 with licensePlate, enteredAt, exitedAt,
                     duration (TimeSpan format: "02:15:00",
                     "1.01:00:00" for 1 day 1 hour), fee
 - GET  /status    → 200 with capacity, freeSpaces,
-                    carsInside: [{ licensePlate, country, enteredAt }]
-- "country" is optional in both requests (see Decisions → Country).
-  Responses return the normalized plate ("AB 123") and country.
+                    carsInside: [{ licensePlate, enteredAt }]
+- Responses return the normalized plate ("AB 123").
 
 ## Fee (my interpretation: "after that" = hours counted from minute 30)
 Duration = exit time − entry time. Entry and exit times are recorded in
@@ -94,35 +93,25 @@ Examples (these are the test cases):
   - Invisible characters are ignored; broken characters are rejected.
   - 1–10 letters/digits. Anything else → 400.
   - Known limitations: OCR errors are not corrected (O/0, I/1, BO for BÖ
-    are different plates).
-- Country (optional "country" field): plates are only unique inside one
-  country (AB 123 CD exists in France and in Italy), so the country is
-  part of a car's identity.
-  - Value: the letters on the plate's blue strip (D, F, I, A, CH, NL, ...).
-    Trimmed and uppercased; 1–3 letters A–Z, otherwise → 400. No list of
-    countries in the code.
-  - It is a separate field, not a prefix of the plate: "F AB 123" is
-    already a German plate (Frankfurt).
-  - Missing country is stored as empty and is a value of its own.
-  - Same car = same plate and same country. F + AB 123 CD, I + AB 123 CD
-    and AB 123 CD without country are three different cars.
-  - Input rule: exit must send the same country as entry, otherwise → 404.
+    are different plates). The country is not part of a car's identity:
+    the same plate from two countries (AB 123 CD exists in France and in
+    Italy) counts as the same car (out of scope).
 - Status codes: 201 entry, 200 exit, 409 full / already inside,
-  404 exit when not inside, 400 invalid plate or country. Errors as
+  404 exit when not inside, 400 invalid plate. Errors as
   ProblemDetails.
 - Money is decimal. Time is UTC through an injected TimeProvider.
   Never DateTime.Now or DateTime.UtcNow.
 - Fee amounts (free minutes, hourly rate, daily cap) are named constants
   in one place.
 - Rule failures are returned as outcomes, not thrown as exceptions.
-- Concurrency: a filtered unique index (country + plate where ExitedAt
+- Concurrency: a filtered unique index (plate where ExitedAt
   is null) prevents duplicate active cars. The capacity check and insert run in
   one transaction with a Postgres advisory lock.
 - EF migrations are applied on startup (simple for docker compose).
 
 ## Structure
 - src/ParkingGarage.Api
-  - Domain/     pure logic: FeeCalculator, LicensePlate, CountryCode.
+  - Domain/     pure logic: FeeCalculator, LicensePlate.
                 No DB, no HTTP.
   - Data/       ParkingSession entity, ParkingDbContext, migrations.
   - Services/   GarageService: entry/exit/status rules. Uses DbContext directly.
@@ -136,9 +125,9 @@ Examples (these are the test cases):
 - React + TypeScript + Vite, styled with Tailwind CSS. No UI library,
   no state management library, no router.
 - One page: header with occupancy (free / capacity + progress bar),
-  action card (EU-style plate input, Enter and Exit buttons, result or
-  receipt, friendly errors from ProblemDetails), list of cars inside
-  with a live "parked for" timer.
+  action card (EU-style plate input, Enter button, result or receipt,
+  friendly errors from ProblemDetails), list of cars inside with search,
+  a live "parked for" timer and an Exit button per car.
 - Light and dark mode via the system setting. Responsive. Accessible:
   labels, visible focus, aria-live for results.
 - All API calls in one file (src/api.ts). Keep components small.

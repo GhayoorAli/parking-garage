@@ -9,7 +9,7 @@ type Props = {
 export function Occupancy({ status, error }: Props) {
   if (!status) {
     return (
-      <section aria-label="Occupancy" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section aria-label="Occupancy" className="card">
         <p className="text-slate-500 dark:text-slate-400">{error ?? 'Loading the garage status…'}</p>
       </section>
     )
@@ -21,7 +21,7 @@ export function Occupancy({ status, error }: Props) {
   const barColor = percentFull >= 85 ? 'bg-red-500' : percentFull >= 60 ? 'bg-amber-500' : 'bg-emerald-500'
 
   return (
-    <section aria-label="Occupancy" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+    <section aria-label="Occupancy" className="card">
       <div className="flex items-end justify-between gap-4">
         <p className="flex items-baseline gap-2">
           <span className="text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">{freeSpaces}</span>

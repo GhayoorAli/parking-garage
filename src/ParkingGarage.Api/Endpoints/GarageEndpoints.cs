@@ -36,12 +36,14 @@ public static class GarageEndpoints
 
         return outcome.Result switch
         {
+            // No Location header: a single stay has no URL of its own.
             EntryResult.Entered => Results.Created(
                 (string?)null,
                 new EntryResponse(outcome.Session!.Plate, outcome.Session.EnteredAt)),
-            EntryResult.GarageFull => Problem(StatusCodes.Status409Conflict, "The garage is full."),
+            EntryResult.GarageFull => Problem(
+                StatusCodes.Status409Conflict, "Garage full", "The garage is full."),
             EntryResult.AlreadyInside => Problem(
-                StatusCodes.Status409Conflict, $"The car with plate '{plate}' is already inside."),
+                StatusCodes.Status409Conflict, "Already inside", $"The car with plate '{plate}' is already inside."),
             _ => throw new UnreachableException(),
         };
     }
@@ -54,7 +56,8 @@ public static class GarageEndpoints
         var outcome = await garage.ExitAsync(plate);
 
         if (outcome.Result == ExitResult.NotInside)
-            return Problem(StatusCodes.Status404NotFound, $"The car with plate '{plate}' is not inside.");
+            return Problem(
+                StatusCodes.Status404NotFound, "Car not found", $"The car with plate '{plate}' is not inside.");
 
         var session = outcome.Session!;
         var exitedAt = session.ExitedAt!.Value;
@@ -79,8 +82,10 @@ public static class GarageEndpoints
     }
 
     private static IResult InvalidPlate() =>
-        Problem(StatusCodes.Status400BadRequest, "The license plate is missing or not valid.");
+        Problem(
+            StatusCodes.Status400BadRequest, "Invalid license plate", "The license plate is missing or not valid.");
 
-    private static IResult Problem(int statusCode, string detail) =>
-        Results.Problem(detail: detail, statusCode: statusCode);
+    // The title names the rule that failed (two rules share 409); the detail is the full sentence.
+    private static IResult Problem(int statusCode, string title, string detail) =>
+        Results.Problem(title: title, detail: detail, statusCode: statusCode);
 }

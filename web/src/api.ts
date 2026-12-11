@@ -25,13 +25,15 @@ export type GarageStatus = {
   carsInside: CarInside[]
 }
 
-/** An error response from the API. The message is the ProblemDetails detail or title. */
+/** An error from the API: the ProblemDetails title (short) and detail (the message). */
 export class ApiError extends Error {
+  title: string
   status: number
 
-  constructor(message: string, status: number) {
+  constructor(title: string, message: string, status: number) {
     super(message)
     this.name = 'ApiError'
+    this.title = title
     this.status = status
   }
 }
@@ -61,14 +63,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, init)
   } catch {
-    throw new ApiError('The server could not be reached.', 0)
+    throw new ApiError('No connection', 'The server could not be reached.', 0)
   }
 
   if (!response.ok) {
     // Errors are ProblemDetails; fall back to the status if the body is something else.
     const problem = await response.json().catch(() => null)
-    const message = problem?.detail ?? problem?.title ?? `Request failed (${response.status}).`
-    throw new ApiError(message, response.status)
+    throw new ApiError(
+      problem?.title ?? 'Something went wrong',
+      problem?.detail ?? `Request failed (${response.status}).`,
+      response.status,
+    )
   }
 
   return response.json()

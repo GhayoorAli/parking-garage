@@ -11,11 +11,11 @@ public class LicensePlateTests
     [InlineData("M-AB123", "M AB 123")]
     [InlineData("  M - AB  123 ", "M AB 123")]
     [InlineData("M.AB 123", "M AB 123")]
-    [InlineData("M–AB 123", "M AB 123")]          // en dash
-    [InlineData("M​-AB 123", "M AB 123")]    // invisible zero-width space
+    [InlineData("M\u2013AB 123", "M AB 123")]          // en dash
+    [InlineData("M\u200B-AB 123", "M AB 123")]    // invisible zero-width space
     [InlineData("MA-B 123", "MA B 123")]
     [InlineData("mü-x 1", "MÜ X 1")]
-    [InlineData("mü-x 1", "MÜ X 1")]        // Ü as U + combining sign
+    [InlineData("mu\u0308-x 1", "MÜ X 1")]        // Ü as U + combining sign
     [InlineData("M-AB 123E", "M AB 123 E")]       // electric
     // Austria
     [InlineData("W 12345 A", "W 12345 A")]

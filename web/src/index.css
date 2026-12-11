@@ -10,3 +10,15 @@
     @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   }
 }
+
+@layer components {
+  /* The white panel used for every section of the page. */
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900;
+  }
+
+  /* The visible keyboard focus outline for buttons and inputs. */
+  .focus-ring {
+    @apply focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+  }
+}
