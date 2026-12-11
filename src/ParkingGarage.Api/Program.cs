@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ParkingGarage.Api;
 using ParkingGarage.Api.Data;
+using ParkingGarage.Api.Endpoints;
 using ParkingGarage.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,8 +17,20 @@ builder.Services.AddDbContext<ParkingDbContext>(options =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<GarageService>();
 
+// All errors, also the ones the endpoints never see, are returned as ProblemDetails.
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+
 var app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+// OpenAPI and Swagger UI in all environments: this is a demo app.
+app.MapOpenApi();
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Parking Garage API"));
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+
+app.MapGarageEndpoints();
 
 app.Run();
