@@ -107,6 +107,9 @@ Now listening on: http://[::]:8080
 Application started. Press Ctrl+C to shut down.
 ```
 
+`http://[::]:8080` is a log line from inside the container, not the address
+to open; use the `localhost` addresses below.
+
 **3. Open it in the browser**
 
 - UI: http://localhost:8080 (shows "50 / 50 spaces free" on a new database)
