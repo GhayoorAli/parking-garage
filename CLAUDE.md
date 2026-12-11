@@ -132,6 +132,19 @@ Examples (these are the test cases):
 - Request flow: Endpoint → GarageService → DbContext / FeeCalculator.
 - Create files and folders only when they get real code.
 
+## Frontend (web/)
+- React + TypeScript + Vite, styled with Tailwind CSS. No UI library,
+  no state management library, no router.
+- One page: header with occupancy (free / capacity + progress bar),
+  action card (EU-style plate input, Enter and Exit buttons, result or
+  receipt, friendly errors from ProblemDetails), list of cars inside
+  with a live "parked for" timer.
+- Light and dark mode via the system setting. Responsive. Accessible:
+  labels, visible focus, aria-live for results.
+- All API calls in one file (src/api.ts). Keep components small.
+- In development, Vite proxies /entries, /exits, /status to the API.
+- In Docker, the API serves the built frontend as static files.
+
 ## Testing
 - xUnit with plain Assert. No FluentAssertions, no mocking libraries.
 - Expected values in tests come from the examples table above,
