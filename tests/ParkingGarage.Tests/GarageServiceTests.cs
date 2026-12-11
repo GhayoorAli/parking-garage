@@ -197,5 +197,42 @@ public class GarageServiceTests : IDisposable
         Assert.Equal(0, status.FreeSpaces);
     }
 
+        // Concurrency
+
+    [Fact]
+    public async Task Concurrent_entries_cannot_overfill_the_garage()
+    {
+        var entries = Enumerable.Range(1, 10)
+            .Select(i => EnterWithOwnContext($"CAR {i}", capacity: 1));
+
+        var results = await Task.WhenAll(entries);
+
+        Assert.Equal(1, results.Count(r => r == EntryResult.Entered));
+        Assert.Equal(9, results.Count(r => r == EntryResult.GarageFull));
+    }
+
+    [Fact]
+    public async Task Concurrent_entries_with_same_plate_let_only_one_in()
+    {
+        var entries = Enumerable.Range(1, 10)
+            .Select(_ => EnterWithOwnContext("M AB 123", capacity: 50));
+
+        var results = await Task.WhenAll(entries);
+
+        Assert.Equal(1, results.Count(r => r == EntryResult.Entered));
+        Assert.Equal(9, results.Count(r => r == EntryResult.AlreadyInside));
+    }
+
+    // Each simulated request gets its own DbContext, like real HTTP requests.
+    private async Task<EntryResult> EnterWithOwnContext(string plate, int capacity)
+    {
+        await using var context = _db.CreateContext();
+        var service = new GarageService(
+            context, Options.Create(new GarageOptions { Capacity = capacity }), _time);
+
+        var outcome = await service.EnterAsync(plate);
+        return outcome.Result;
+    }
+
     public void Dispose() => _db.Dispose();
 }

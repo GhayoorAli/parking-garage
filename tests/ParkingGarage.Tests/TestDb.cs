@@ -10,6 +10,8 @@ namespace ParkingGarage.Tests;
 /// </summary>
 public sealed class TestDb : IDisposable
 {
+    private readonly DbContextOptions<ParkingDbContext> _options;
+
     public ParkingDbContext Context { get; }
 
     public TestDb(string connectionString)
@@ -19,13 +21,19 @@ public sealed class TestDb : IDisposable
             Database = $"test_{Guid.NewGuid():N}",
         }.ConnectionString;
 
-        var options = new DbContextOptionsBuilder<ParkingDbContext>()
+        _options = new DbContextOptionsBuilder<ParkingDbContext>()
             .UseNpgsql(testConnectionString)
             .Options;
 
-        Context = new ParkingDbContext(options);
+        Context = new ParkingDbContext(_options);
         Context.Database.Migrate();
     }
+
+    /// <summary>
+    /// A new context on the same test database, to simulate another request.
+    /// The caller disposes it.
+    /// </summary>
+    public ParkingDbContext CreateContext() => new(_options);
 
     public void Dispose()
     {
