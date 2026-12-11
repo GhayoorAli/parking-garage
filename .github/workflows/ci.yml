@@ -17,3 +17,13 @@ jobs:
       - run: dotnet build --no-restore
 
       - run: dotnet test --no-build
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Build frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build

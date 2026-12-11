@@ -35,8 +35,13 @@ app.UseStatusCodePages();
 // OpenAPI and Swagger UI in all environments: this is a demo app.
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Parking Garage API"));
-app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+
+// The built frontend (wwwroot, filled by the Docker build).
+app.UseStaticFiles();
 
 app.MapGarageEndpoints();
+
+// Any other route gets the frontend's page.
+app.MapFallbackToFile("index.html");
 
 app.Run();
