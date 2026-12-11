@@ -117,8 +117,7 @@ Examples (these are the test cases):
 - Rule failures are returned as outcomes, not thrown as exceptions.
 - Concurrency: a filtered unique index (country + plate where ExitedAt
   is null) prevents duplicate active cars. The capacity check and insert run in
-  one transaction with a Postgres advisory lock, only when the database
-  provider is Npgsql (tests use SQLite).
+  one transaction with a Postgres advisory lock.
 - EF migrations are applied on startup (simple for docker compose).
 
 ## Structure
@@ -140,8 +139,11 @@ Examples (these are the test cases):
 - Don't change or delete my tests unless I ask.
 - FeeCalculator: one [Theory] with [InlineData] rows, one row per example
   in the fee table above.
-- GarageService: tests against a fresh SQLite in-memory database per test
-  (helper: TestDb). Use FakeTimeProvider to control time, never real time.
+- GarageService: tests against real PostgreSQL started by Testcontainers.
+  One container per test run (PostgresFixture), a fresh database per test
+  created with the real migrations (helper: TestDb). No SQLite, no EF
+  InMemory provider. Docker must be running for dotnet test.
+- Use FakeTimeProvider to control time, never real time.
 - One behaviour per test. Name tests after the behaviour,
   e.g. Car_cannot_enter_when_garage_is_full.
 - Arrange / Act / Assert structure.
@@ -156,4 +158,5 @@ Examples (these are the test cases):
 
 ## Commands
 - Build: dotnet build
-- Test: dotnet test
+- Test: dotnet test (Docker must be running)
+- Add migration: dotnet ef migrations add <Name> -p src/ParkingGarage.Api -o Data/Migrations
