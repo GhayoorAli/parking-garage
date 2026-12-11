@@ -1,0 +1,21 @@
+# Build output
+**/bin/
+**/obj/
+
+# Not needed in the image
+.git/
+.github/
+tests/
+**/*.md
+**/Dockerfile
+.dockerignore
+docker-compose.yml
+
+# The SDK version pin is for local development only; the image's SDK is used.
+global.json
+
+# IDE and user files
+.vs/
+.vscode/
+.idea/
+**/*.user

@@ -23,6 +23,12 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// Create or update the database schema on startup (simple for docker compose).
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<ParkingDbContext>().Database.Migrate();
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
