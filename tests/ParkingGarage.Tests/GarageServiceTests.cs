@@ -6,7 +6,8 @@ using ParkingGarage.Api.Services;
 namespace ParkingGarage.Tests;
 
 [Collection("Postgres")]
-public class GarageServiceTests : IDisposable{
+public class GarageServiceTests : IDisposable
+{
     private static readonly DateTimeOffset Start = new(2026, 12, 11, 8, 0, 0, TimeSpan.Zero);
 
     private readonly TestDb _db;
@@ -19,6 +20,8 @@ public class GarageServiceTests : IDisposable{
 
     private GarageService CreateService(int capacity = 50) =>
         new(_db.Context, Options.Create(new GarageOptions { Capacity = capacity }), _time);
+
+    // Entry
 
     [Fact]
     public async Task Car_can_enter_when_space_is_free()
@@ -64,6 +67,134 @@ public class GarageServiceTests : IDisposable{
         var outcome = await service.EnterAsync("M AB 123");
 
         Assert.Equal(Start, outcome.Session!.EnteredAt);
+    }
+
+    // Exit
+
+    [Fact]
+    public async Task Car_cannot_leave_when_not_inside()
+    {
+        var service = CreateService();
+
+        var outcome = await service.ExitAsync("M AB 123");
+
+        Assert.Equal(ExitResult.NotInside, outcome.Result);
+    }
+
+    [Fact]
+    public async Task Exit_returns_exit_time_and_fee()
+    {
+        var service = CreateService();
+        await service.EnterAsync("M AB 123");
+        _time.Advance(new TimeSpan(1, 30, 1));
+
+        var outcome = await service.ExitAsync("M AB 123");
+
+        Assert.Equal(ExitResult.Exited, outcome.Result);
+        Assert.Equal(Start + new TimeSpan(1, 30, 1), outcome.Session!.ExitedAt);
+        Assert.Equal(4m, outcome.Session.Fee);
+    }
+
+    [Fact]
+    public async Task Fractions_of_a_second_are_ignored_for_the_fee()
+    {
+        var service = CreateService();
+        await service.EnterAsync("M AB 123");
+        _time.Advance(TimeSpan.FromMinutes(30) + TimeSpan.FromMilliseconds(900));
+
+        var outcome = await service.ExitAsync("M AB 123");
+
+        Assert.Equal(0m, outcome.Session!.Fee);
+    }
+
+    [Fact]
+    public async Task Car_cannot_leave_twice()
+    {
+        var service = CreateService();
+        await service.EnterAsync("M AB 123");
+        await service.ExitAsync("M AB 123");
+
+        var outcome = await service.ExitAsync("M AB 123");
+
+        Assert.Equal(ExitResult.NotInside, outcome.Result);
+    }
+
+    [Fact]
+    public async Task Car_can_enter_again_after_leaving()
+    {
+        var service = CreateService();
+        await service.EnterAsync("M AB 123");
+        await service.ExitAsync("M AB 123");
+
+        var outcome = await service.EnterAsync("M AB 123");
+
+        Assert.Equal(EntryResult.Entered, outcome.Result);
+    }
+
+    [Fact]
+    public async Task Leaving_frees_a_space()
+    {
+        var service = CreateService(capacity: 1);
+        await service.EnterAsync("M AB 123");
+        await service.ExitAsync("M AB 123");
+
+        var outcome = await service.EnterAsync("B XY 999");
+
+        Assert.Equal(EntryResult.Entered, outcome.Result);
+    }
+
+    // Status
+
+    [Fact]
+    public async Task Empty_garage_has_all_spaces_free()
+    {
+        var service = CreateService(capacity: 50);
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(50, status.Capacity);
+        Assert.Equal(50, status.FreeSpaces);
+        Assert.Empty(status.CarsInside);
+    }
+
+    [Fact]
+    public async Task Status_shows_free_spaces_and_cars_inside()
+    {
+        var service = CreateService(capacity: 50);
+        await service.EnterAsync("M AB 123");
+        await service.EnterAsync("B XY 999");
+        await service.ExitAsync("B XY 999");
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(49, status.FreeSpaces);
+        var car = Assert.Single(status.CarsInside);
+        Assert.Equal("M AB 123", car.Plate);
+        Assert.Equal(Start, car.EnteredAt);
+    }
+
+    [Fact]
+    public async Task Cars_inside_are_ordered_by_entry_time()
+    {
+        var service = CreateService();
+        await service.EnterAsync("M AB 123");
+        _time.Advance(TimeSpan.FromMinutes(5));
+        await service.EnterAsync("B XY 999");
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(["M AB 123", "B XY 999"], status.CarsInside.Select(c => c.Plate));
+    }
+
+    [Fact]
+    public async Task Free_spaces_never_go_below_zero()
+    {
+        await CreateService(capacity: 2).EnterAsync("M AB 123");
+        await CreateService(capacity: 2).EnterAsync("B XY 999");
+
+        var status = await CreateService(capacity: 1).GetStatusAsync();
+
+        Assert.Equal(0, status.FreeSpaces);
     }
 
     public void Dispose() => _db.Dispose();

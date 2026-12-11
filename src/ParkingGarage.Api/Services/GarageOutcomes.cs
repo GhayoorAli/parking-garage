@@ -10,3 +10,13 @@ public enum EntryResult
 }
 
 public record EntryOutcome(EntryResult Result, ParkingSession? Session = null);
+
+public enum ExitResult
+{
+    Exited,
+    NotInside,
+}
+
+public record ExitOutcome(ExitResult Result, ParkingSession? Session = null);
+
+public record GarageStatus(int Capacity, int FreeSpaces, IReadOnlyList<ParkingSession> CarsInside);
