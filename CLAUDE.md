@@ -2,11 +2,23 @@
 
 ASP.NET Core Web API (.NET 10, EF Core, PostgreSQL) that records cars
 entering and leaving a garage and calculates the parking fee.
+API and database start with `docker compose up`. GitHub Actions builds
+and runs the tests on every push.
 
 ## Rules
 - A car can't enter if the garage is full or the same plate is already inside.
 - A car can't leave if it isn't inside.
-- Capacity comes from configuration (Garage:Capacity).
+- Capacity comes from configuration (Garage:Capacity, default 50).
+
+## API
+- POST /entries   body: { "licensePlate": "AB-123" }
+                  → 201 with licensePlate, enteredAt
+- POST /exits     body: { "licensePlate": "AB-123" }
+                  → 200 with licensePlate, enteredAt, exitedAt,
+                    duration (TimeSpan format: "02:15:00",
+                    "1.01:00:00" for 1 day 1 hour), fee
+- GET  /status    → 200 with capacity, freeSpaces,
+                    carsInside: [{ licensePlate, enteredAt }]
 
 ## Fee (my interpretation: "after that" = hours counted from minute 30)
 Duration = exit time − entry time. Entry and exit times are recorded in
@@ -66,7 +78,6 @@ Examples (these are the test cases):
   letters (including Ä, Ö, Ü) and digits, 1–10 characters. Otherwise → 400.
 - Status codes: 201 entry, 200 exit, 409 full / already inside,
   404 exit when not inside, 400 invalid plate. Errors as ProblemDetails.
-- Exit response: plate, enteredAt, exitedAt, duration (hh:mm:ss), fee.
 - Money is decimal. Time is UTC through an injected TimeProvider.
   Never DateTime.Now or DateTime.UtcNow.
 - Fee amounts (free minutes, hourly rate, daily cap) are named constants
@@ -74,7 +85,8 @@ Examples (these are the test cases):
 - Rule failures are returned as outcomes, not thrown as exceptions.
 - Concurrency: a filtered unique index (plate where ExitedAt is null)
   prevents duplicate active plates. The capacity check and insert run in
-  one transaction with a Postgres advisory lock.
+  one transaction with a Postgres advisory lock, only when the database
+  provider is Npgsql (tests use SQLite).
 - EF migrations are applied on startup (simple for docker compose).
 
 ## Structure
@@ -90,7 +102,8 @@ Examples (these are the test cases):
 
 ## Testing
 - xUnit with plain Assert. No FluentAssertions, no mocking libraries.
-- I write the test cases first; the code is written to make them pass.
+- Expected values in tests come from the examples table above,
+  never from what the code currently returns.
   Don't change or delete my tests unless I ask.
 - FeeCalculator: one [Theory] with [InlineData] rows, one row per example
   in the fee table above.
