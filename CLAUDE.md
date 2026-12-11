@@ -9,23 +9,37 @@ entering and leaving a garage and calculates the parking fee.
 - Capacity comes from configuration (Garage:Capacity).
 
 ## Fee (my interpretation: "after that" = hours counted from minute 30)
-Duration = exit time − entry time, exact (seconds count).
+Duration = exit time − entry time. Entry and exit times are recorded in
+whole seconds; fractions of a second are ignored (truncated) when the time
+is recorded. So a duration is always a whole number of seconds.
 
-1. Free period: a stay of up to and including 30 minutes costs €0.
-2. Hourly rate: after the first 30 minutes, €2 per started hour.
-   Hours are counted from minute 30, not from entry:
-   fee = €2 × ceil((duration − 30 min) / 60 min)
-3. Daily cap: max €15 per 24 hours, in 24h blocks measured from entry
-   (not calendar days).
-   - Each full 24h block costs €15.
-   - The remainder after the full blocks is charged at €2 per started hour,
-     capped at €15.
-   - The free 30 minutes apply only once, at the start of the stay,
-     not again in later blocks.
+Rates: first 30 minutes free, then €2 per started hour, max €15 per 24 hours.
+24h blocks are measured from entry (not calendar days).
+
+The fee is calculated in this order:
+
+0. Negative duration: this is a bug, not a business case.
+   FeeCalculator throws ArgumentOutOfRangeException.
+1. Free check: a stay of up to and including 30 minutes costs €0. Done.
+2. Split into full 24h blocks:
+   fullBlocks = floor(duration / 24 h)
+   remainder  = duration − fullBlocks × 24 h
+3. Charge the remainder, capped at €15:
+   - First block (fullBlocks = 0): the free 30 minutes come off, and hours
+     are counted from minute 30, not from entry.
+     chargeable = remainder − 30 min
+   - Later blocks (fullBlocks ≥ 1): hours are counted from the start of the
+     remainder (24:00, 25:00, ...). The free 30 minutes don't apply again.
+     chargeable = remainder
+   - remainderFee = min(€15, €2 × ceil(chargeable / 60 min))
+4. Add up: fee = fullBlocks × €15 + remainderFee
 
 Alternative reading considered and rejected: counting hours from entry
 (1h25 = €4). Rejected because the text says the first 30 minutes are free
 and charging starts "after that".
+
+Known limitation: fees are calculated per stay. Leaving and re-entering
+starts a new stay with a new free period and a new cap (out of scope).
 
 Examples (these are the test cases):
 | Duration  | Calculation                         | Fee |
@@ -44,6 +58,8 @@ Examples (these are the test cases):
 | 31:00:00  | €15 + 7 hours (€14)                 | €29 |
 | 31:00:01  | €15 + 8 hours (€16 → capped €15)    | €30 |
 | 48:00:00  | 2 full blocks                       | €30 |
+| 49:00:00  | 2 full blocks (€30) + 1 hour        | €32 |
+| 72:00:00  | 3 full blocks                       | €45 |
 
 ## Decisions
 - Plates: trim, uppercase, remove spaces and hyphens. After that, only
