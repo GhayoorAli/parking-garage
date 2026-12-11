@@ -11,14 +11,16 @@ and runs the tests on every push.
 - Capacity comes from configuration (Garage:Capacity, default 50).
 
 ## API
-- POST /entries   body: { "licensePlate": "AB-123" }
-                  → 201 with licensePlate, enteredAt
-- POST /exits     body: { "licensePlate": "AB-123" }
-                  → 200 with licensePlate, enteredAt, exitedAt,
+- POST /entries   body: { "licensePlate": "AB-123", "country": "D" }
+                  → 201 with licensePlate, country, enteredAt
+- POST /exits     body: { "licensePlate": "AB-123", "country": "D" }
+                  → 200 with licensePlate, country, enteredAt, exitedAt,
                     duration (TimeSpan format: "02:15:00",
                     "1.01:00:00" for 1 day 1 hour), fee
 - GET  /status    → 200 with capacity, freeSpaces,
-                    carsInside: [{ licensePlate, enteredAt }]
+                    carsInside: [{ licensePlate, country, enteredAt }]
+- "country" is optional in both requests (see Decisions → Country).
+  Responses return the normalized plate ("AB 123") and country.
 
 ## Fee (my interpretation: "after that" = hours counted from minute 30)
 Duration = exit time − entry time. Entry and exit times are recorded in
@@ -74,24 +76,55 @@ Examples (these are the test cases):
 | 72:00:00  | 3 full blocks                       | €45 |
 
 ## Decisions
-- Plates: trim, uppercase, remove spaces and hyphens. After that, only
-  letters (including Ä, Ö, Ü) and digits, 1–10 characters. Otherwise → 400.
+- Plates (Domain/LicensePlate.TryNormalize): a plate is taken as written,
+  for German and European plates. Case and the kind of separator don't
+  matter; gaps are part of the plate.
+  - Groups are split at separators (spaces, any dash, ".", "·", "/") and
+    where letters switch to digits or back.
+  - Normalized form: uppercase groups (culture-invariant) joined by one
+    space: "m-ab123" → "M AB 123".
+  - Group boundaries are kept, so M-AB 123 (Munich), MA-B 123 (Mannheim)
+    and MAB 123 are three different plates. The system never guesses
+    where a missing gap belongs.
+  - Input rule: the plate must be sent with its gaps as printed on the
+    plate. A plate typed without a gap at exit (MAB123 for M-AB 123) is
+    a different plate → 404.
+  - Latin letters incl. accents (Ä, Ö, Ü, Č, Š, Ž, ...) and digits 0–9 are
+    allowed. Cyrillic/Greek lookalikes (Bulgaria, Greece) map to Latin.
+  - Invisible characters are ignored; broken characters are rejected.
+  - 1–10 letters/digits. Anything else → 400.
+  - Known limitations: OCR errors are not corrected (O/0, I/1, BO for BÖ
+    are different plates).
+- Country (optional "country" field): plates are only unique inside one
+  country (AB 123 CD exists in France and in Italy), so the country is
+  part of a car's identity.
+  - Value: the letters on the plate's blue strip (D, F, I, A, CH, NL, ...).
+    Trimmed and uppercased; 1–3 letters A–Z, otherwise → 400. No list of
+    countries in the code.
+  - It is a separate field, not a prefix of the plate: "F AB 123" is
+    already a German plate (Frankfurt).
+  - Missing country is stored as empty and is a value of its own.
+  - Same car = same plate and same country. F + AB 123 CD, I + AB 123 CD
+    and AB 123 CD without country are three different cars.
+  - Input rule: exit must send the same country as entry, otherwise → 404.
 - Status codes: 201 entry, 200 exit, 409 full / already inside,
-  404 exit when not inside, 400 invalid plate. Errors as ProblemDetails.
+  404 exit when not inside, 400 invalid plate or country. Errors as
+  ProblemDetails.
 - Money is decimal. Time is UTC through an injected TimeProvider.
   Never DateTime.Now or DateTime.UtcNow.
 - Fee amounts (free minutes, hourly rate, daily cap) are named constants
   in one place.
 - Rule failures are returned as outcomes, not thrown as exceptions.
-- Concurrency: a filtered unique index (plate where ExitedAt is null)
-  prevents duplicate active plates. The capacity check and insert run in
+- Concurrency: a filtered unique index (country + plate where ExitedAt
+  is null) prevents duplicate active cars. The capacity check and insert run in
   one transaction with a Postgres advisory lock, only when the database
   provider is Npgsql (tests use SQLite).
 - EF migrations are applied on startup (simple for docker compose).
 
 ## Structure
 - src/ParkingGarage.Api
-  - Domain/     pure logic: FeeCalculator, plate normalization. No DB, no HTTP.
+  - Domain/     pure logic: FeeCalculator, LicensePlate, CountryCode.
+                No DB, no HTTP.
   - Data/       ParkingSession entity, ParkingDbContext, migrations.
   - Services/   GarageService: entry/exit/status rules. Uses DbContext directly.
   - Endpoints/  minimal API endpoints + request/response records.
@@ -104,7 +137,7 @@ Examples (these are the test cases):
 - xUnit with plain Assert. No FluentAssertions, no mocking libraries.
 - Expected values in tests come from the examples table above,
   never from what the code currently returns.
-  Don't change or delete my tests unless I ask.
+- Don't change or delete my tests unless I ask.
 - FeeCalculator: one [Theory] with [InlineData] rows, one row per example
   in the fee table above.
 - GarageService: tests against a fresh SQLite in-memory database per test

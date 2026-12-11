@@ -6,11 +6,10 @@ public static class FeeCalculator
     private const decimal HourlyRate = 2m;
     private const decimal DailyCap = 15m;
 
-
     /// <summary>
     /// Calculates the parking fee for one stay.
     /// The first 30 minutes are free, then €2 per started hour,
-    /// at most €15 per 24 hours. 
+    /// at most €15 per 24 hours.
     /// </summary>
     public static decimal Calculate(TimeSpan duration)
     {
